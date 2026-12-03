@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototyping with workflow/1.0</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reveal.css">
+<link rel="stylesheet" href="../assets/deck.css">
+
+<div class="reveal">
+  <div class="slides">
+
+    <!-- TITLE -->
+    <section>
+      <div class="slide-body title-slide">
+        <div class="brandmark">
+          <svg viewBox="0 0 48 48" fill="none"><circle cx="20" cy="18" r="13" stroke="#f0a83b" stroke-width="4"/><circle cx="28" cy="30" r="13" stroke="#34c0cf" stroke-width="4"/></svg>
+          <span class="eyebrow">didcomm user group</span>
+        </div>
+        <h1>Prototyping with<br>workflow/1.0</h1>
+        <p class="sub">How the workflow protocol can be used to try a DIDComm feature out, with only the service changing and the app drawing whatever it's told.</p>
+        <span class="pill gold">draft</span>
+      </div>
+    </section>
+
+    <!-- SECTION: THE PROBLEM -->
+    <section>
+      <div class="slide-body section-slide">
+        <h1>The problem</h1>
+        <p class="sub">Every new DIDComm feature has two sides, and one of them ships in an app store.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>1 / 25</span></div>
+    </section>
+
+    <!-- TWO SIDES -->
+    <section>
+      <div class="eyebrow"><span class="sec">The problem ·</span> what a feature costs</div>
+      <div class="slide-body">
+        <h2>A new protocol is written three times before anyone tries it</h2>
+        <div class="grid3">
+          <div class="card"><h3>The document</h3><p>Message types, roles, states, errors. Worth doing once the idea has settled, which is exactly what it hasn't done yet.</p></div>
+          <div class="card"><h3>The service</h3><p>A handler for every message, and the state it keeps between them.</p></div>
+          <div class="card danger"><h3>Every app</h3><p>Handlers again, plus the screens, then a release and a wait for people to update. Change your mind and you do it all again.</p></div>
+        </div>
+        <p class="kicker">The slow part of trying an idea isn't the service. It's the app.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>2 / 25</span></div>
+      <aside class="notes">This is the cost the wyvrn experiment kept running into: features such as sticker packs, community roles, or a service's admin settings are mostly forms and steps. Writing a protocol and app screens for each would mean an app release for every change to a form.</aside>
+    </section>
+
+    <!-- WHAT A PROTOTYPE WANTS -->
+    <section>
+      <div class="eyebrow gold"><span class="sec">The problem ·</span> what a prototype wants</div>
+      <div class="slide-body">
+        <h2>What we'd like instead</h2>
+        <ul class="bullets">
+          <li><b>One side changes.</b> Reshape the flow on the service and redeploy. The app already in people's hands keeps up.</li>
+          <li><b>Real people, real DIDComm.</b> Encrypted, authenticated, over the same mediators and connections as everything else, not a web form beside it.</li>
+          <li><b>Cheap to throw away.</b> No message types to retire, no app screens left behind.</li>
+          <li><b>A way to graduate.</b> When an idea settles, it can become a protocol of its own.</li>
+        </ul>
+        <p class="kicker">workflow/1.0 turns out to give the first three almost for free.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>3 / 25</span></div>
+    </section>
+
+    <!-- SECTION: WORKFLOW/1.0 BRIEFLY -->
+    <section>
+      <div class="slide-body section-slide">
+        <h1><code style="font-size:.85em">workflow/1.0</code>, briefly</h1>
+        <p class="sub">A declarative state machine, run by one agent and driven by another.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>4 / 25</span></div>
+    </section>
+
+    <!-- ROLES -->
+    <section>
+      <div class="eyebrow"><span class="sec"><code>workflow/1.0</code> ·</span> two roles</div>
+      <div class="slide-body">
+        <h2>A Processor runs it. A Coordinator drives it.</h2>
+        <div class="grid2">
+          <div class="card teal"><h3>Processor</h3><p>Stores templates and instances, evaluates guards, carries out actions, and keeps the state. It answers <code>status</code> with where things stand and what to draw.</p><p style="margin-top:.5rem"><b>Here:</b> the service.</p></div>
+          <div class="card gold"><h3>Coordinator</h3><p>Starts and advances instances, and renders the UI it's sent. It fires an event when someone presses a button.</p><p style="margin-top:.5rem"><b>Here:</b> the person's app.</p></div>
+        </div>
+        <p class="kicker">Status on didcomm.org: <i>Demonstrated</i>. Its own pitch: templates "published once and executed by any conforming agent".</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>5 / 25</span></div>
+      <aside class="notes">Authors listed on the spec: Dave McKay and Vinay Singh (Verid). There is also an optional Observer role, which is out of scope for the wire protocol in 1.0. The motivation section names credential issuance, onboarding, approvals and "interactive service orchestration" as use cases. Prototyping isn't one it names, but it falls out of the same design.</aside>
+    </section>
+
+    <!-- A TEMPLATE -->
+    <section>
+      <div class="eyebrow"><span class="sec"><code>workflow/1.0</code> ·</span> a template</div>
+      <div class="slide-body">
+        <div class="grid2" style="align-items:center">
+          <pre class="codeblock"><code>{
+  <span class="k">"id"</span>: <span class="s">"new-sticker-pack"</span>,
+  <span class="k">"version"</span>: <span class="s">"1.0.0"</span>,
+  <span class="k">"instance_policy"</span>: {
+    <span class="k">"mode"</span>: <span class="s">"singleton_per_connection"</span> },
+  <span class="k">"states"</span>: {
+    <span class="k">"title"</span>: { <span class="k">"final"</span>: <span class="ty">false</span> }, <span class="g">…</span>
+    <span class="k">"published"</span>: { <span class="k">"final"</span>: <span class="ty">true</span> }
+  },
+  <span class="k">"transitions"</span>: {
+    <span class="k">"publish"</span>: {
+      <span class="k">"from"</span>: <span class="s">"stickers"</span>, <span class="k">"to"</span>: <span class="s">"icon"</span>,
+      <span class="hl"><span class="k">"guard"</span>: <span class="s">"artifacts.count"</span></span> }, <span class="g">…</span>
+  },
+  <span class="k">"actions"</span>: { <span class="k">"publish"</span>: {
+    <span class="k">"typeURI"</span>: <span class="s">"…/actions/publish@1"</span> } },
+  <span class="hl"><span class="k">"display_hints"</span></span>: {
+    <span class="k">"profiles"</span>: { <span class="k">"receiver"</span>: { <span class="g">…</span> } } }
+}</code></pre>
+          <div>
+            <ul class="bullets">
+              <li><b>States</b>, some of them final.</li>
+              <li><b>Transitions</b> named by the event that fires them, each with an optional guard.</li>
+              <li><b>Actions</b>: a DIDComm message to send, or a local action under the Processor's own namespace.</li>
+              <li><b>Display hints</b>: for each state, the screen to draw.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>6 / 25</span></div>
+      <aside class="notes">Trimmed from the sticker service's real template (services/stickers/src/templates.rs). The spec's own example issues a credential, with actions whose typeURI is an issue-credential message and a catalog of credential profiles. The sticker service's actions are all local, named under its own namespace, which the spec allows ("Local actions can be extended under vendor namespaces without impacting wire compatibility").</aside>
+    </section>
+
+    <!-- THE MESSAGES -->
+    <section>
+      <div class="eyebrow"><span class="sec"><code>workflow/1.0</code> ·</span> the messages</div>
+      <div class="slide-body">
+        <h2>Thirteen message types, in four groups</h2>
+        <table class="compare">
+          <thead><tr><th>For</th><th>Messages</th></tr></thead>
+          <tbody>
+            <tr><th>Templates</th><td><code>publish-template</code> · <code>discover</code> → <code>workflows</code> · <code>fetch-template</code> → <code>template</code></td></tr>
+            <tr><th>An instance</th><td><code>start</code> · <code>advance</code> · <code>status</code></td></tr>
+            <tr><th>Its lifecycle</th><td><code>pause</code> · <code>resume</code> · <code>cancel</code> · <code>complete</code>, which the Processor sends on reaching a final state</td></tr>
+            <tr><th>When it goes wrong</th><td><code>problem-report</code>, with twelve codes: <code>guard_failed</code>, <code>multiplicity_violation</code>, <code>template_not_found</code>, …</td></tr>
+          </tbody>
+        </table>
+        <p class="kicker">A prototype gets by on four of them: <code>discover</code>, <code>start</code>, <code>advance</code> and <code>status</code>.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>7 / 25</span></div>
+    </section>
+
+    <!-- GUARANTEES -->
+    <section>
+      <div class="eyebrow"><span class="sec"><code>workflow/1.0</code> ·</span> what it already gets right</div>
+      <div class="slide-body">
+        <h2>The boring parts are already specified</h2>
+        <div class="grid2">
+          <div class="card"><h3>Threading</h3><p><code>thid</code> SHOULD equal <code>instance_id</code>, so every message about an instance is on one thread.</p></div>
+          <div class="card"><h3>Idempotency</h3><p>A duplicate <code>advance</code> with the same <code>idempotency_key</code> MUST be a no-op. A button pressed twice, or a retry over a slow mediator, does one thing.</p></div>
+          <div class="card"><h3>Binding</h3><p>The Processor binds an instance to the connection that delivered <code>start</code>, and ignores any <code>connection_id</code> in the body.</p></div>
+          <div class="card"><h3>Multiplicity</h3><p><code>singleton_per_connection</code> or <code>multi_per_connection</code>, optionally deduplicated by a key.</p></div>
+        </div>
+        <p class="kicker">These are the parts a hand-rolled prototype protocol usually gets wrong first.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>8 / 25</span></div>
+      <aside class="notes">The spec also has a sensitivity model: fields marked secret or pii can be kept in a Vaults 1.0 encrypted data vault and passed only as $ref pointers. The wyvrn experiment doesn't use it, and a prototype rarely needs it, but it's there for one that handles personal data.</aside>
+    </section>
+
+    <!-- SECTION: WHY IT SUITS PROTOTYPING -->
+    <section>
+      <div class="slide-body section-slide">
+        <h1>Why it suits prototyping</h1>
+        <p class="sub">The screen travels with the state.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>9 / 25</span></div>
+    </section>
+
+    <!-- THE TRICK -->
+    <section>
+      <div class="eyebrow gold"><span class="sec">Why it suits prototyping ·</span> the trick</div>
+      <div class="slide-body">
+        <h2>The app draws. The service decides.</h2>
+        <div class="quote">What the workflow is for is the service's business; nothing here, or in the screen that draws it, knows.<cite>wyvrn-chat &mdash; services/workflow/workflow.ts</cite></div>
+        <p class="lede">Each <code>status</code> carries the state, the events allowed in it, and <code>ui</code>: the Workflow UI 1.0 items to draw. The app renders them and sends back an <code>advance</code> with the event and the form's contents.</p>
+        <p class="kicker">So the app is written once, as a general Coordinator. Each new flow is a template and some actions on the service.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>10 / 25</span></div>
+    </section>
+
+    <!-- SEQUENCE -->
+    <section>
+      <div class="eyebrow"><span class="sec">Why it suits prototyping ·</span> one run</div>
+      <h2 style="margin-bottom:.2rem">From finding a workflow to finishing it</h2>
+      <div class="diagram" style="flex:1">
+        <svg viewBox="0 0 640 330" width="640" height="330" role="img" aria-label="Sequence: the app sends discover and gets workflows; sends start and gets status with UI; sends advance and gets status with UI, repeating; the last advance gets complete.">
+<defs><marker id="ah-w-f0a83b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f0a83b"/></marker><marker id="ah-w-34c0cf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#34c0cf"/></marker></defs>
+<g font-family="IBM Plex Sans" text-anchor="middle">
+<rect x="48" y="8" width="164" height="34" rx="7" fill="#101d2c" stroke="#f0a83b" stroke-width="1.5"/><text x="130" y="30" fill="#e9ece7" font-size="13">App (Coordinator)</text><line x1="130" y1="42" x2="130" y2="324" stroke="#f0a83b" stroke-opacity=".35" stroke-dasharray="3 4"/>
+<rect x="428" y="8" width="164" height="34" rx="7" fill="#101d2c" stroke="#34c0cf" stroke-width="1.5"/><text x="510" y="30" fill="#e9ece7" font-size="13">Service (Processor)</text><line x1="510" y1="42" x2="510" y2="324" stroke="#34c0cf" stroke-opacity=".35" stroke-dasharray="3 4"/>
+<line x1="134" y1="72" x2="506" y2="72" stroke="#f0a83b" stroke-width="2" marker-end="url(#ah-w-f0a83b)"/><text x="320" y="65" fill="#e9ece7" font-size="12">① discover</text>
+<line x1="506" y1="102" x2="134" y2="102" stroke="#34c0cf" stroke-width="2" marker-end="url(#ah-w-34c0cf)"/><text x="320" y="95" fill="#e9ece7" font-size="12">workflows: the ones offered to this person</text>
+<line x1="134" y1="140" x2="506" y2="140" stroke="#f0a83b" stroke-width="2" marker-end="url(#ah-w-f0a83b)"/><text x="320" y="133" fill="#e9ece7" font-size="12">② start (template_id, instance_id, capabilities)</text>
+<line x1="506" y1="170" x2="134" y2="170" stroke="#34c0cf" stroke-width="2" marker-end="url(#ah-w-34c0cf)"/><text x="320" y="163" fill="#e9ece7" font-size="12">status: state, allowed_events, ui</text>
+<rect x="66" y="184" width="128" height="24" rx="5" fill="#0b1420" stroke="#f0a83b" stroke-width="1.2"/><text x="130" y="201" fill="#f0a83b" font-size="12">draw it, wait</text>
+<line x1="134" y1="236" x2="506" y2="236" stroke="#f0a83b" stroke-width="2" marker-end="url(#ah-w-f0a83b)"/><text x="320" y="229" fill="#e9ece7" font-size="12">③ advance (event, input, idempotency_key)</text>
+<line x1="506" y1="266" x2="134" y2="266" stroke="#34c0cf" stroke-width="2" marker-end="url(#ah-w-34c0cf)"/><text x="320" y="259" fill="#e9ece7" font-size="12">status: the next screen … repeat ③</text>
+<line x1="506" y1="310" x2="134" y2="310" stroke="#34c0cf" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ah-w-34c0cf)"/><text x="320" y="303" fill="#e9ece7" font-size="12">④ complete, on reaching a final state</text>
+</g></svg>
+      </div>
+      <p class="source">every arrow is an authcrypted DIDComm v2 message on the instance's thread</p>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>11 / 25</span></div>
+      <aside class="notes">In the wyvrn experiment, the service answers start and advance with a status directly, so the app doesn't have to ask for one. The spec doesn't say what start or advance are answered with; that comes back in "What the spec leaves open". The app also sends its capabilities on start, so the very first screen can use what it knows how to draw.</aside>
+    </section>
+
+    <!-- ONE STEP ON THE WIRE -->
+    <section>
+      <div class="eyebrow"><span class="sec">Why it suits prototyping ·</span> one step on the wire</div>
+      <div class="slide-body">
+        <div class="grid2" style="align-items:start">
+          <div style="min-width:0">
+            <p class="lede" style="margin-bottom:.4rem">The person names their pack:</p>
+            <pre class="codeblock"><code>{
+  <span class="k">"type"</span>: <span class="s">".../workflow/1.0/advance"</span>,
+  <span class="k">"thid"</span>: <span class="s">"4b6f…"</span>,
+  <span class="k">"body"</span>: {
+    <span class="k">"instance_id"</span>: <span class="s">"4b6f…"</span>,
+    <span class="hl"><span class="k">"event"</span>: <span class="s">"set_title"</span></span>,
+    <span class="k">"idempotency_key"</span>: <span class="s">"9c1e…"</span>,
+    <span class="k">"input"</span>: { <span class="k">"title"</span>: <span class="s">"Cats being cats"</span> }
+  }
+}</code></pre>
+          </div>
+          <div style="min-width:0">
+            <p class="lede" style="margin-bottom:.4rem">The service answers with the next screen:</p>
+            <pre class="codeblock"><code>{
+  <span class="k">"state"</span>: <span class="s">"stickers"</span>,
+  <span class="k">"status"</span>: <span class="s">"active"</span>,
+  <span class="hl"><span class="k">"allowed_events"</span></span>: [
+    <span class="s">"add_sticker"</span>, <span class="s">"remove_sticker"</span> ],
+  <span class="k">"ui"</span>: [
+    { <span class="k">"type"</span>: <span class="s">"title"</span>, <span class="k">"text"</span>: <span class="s">"Cats being cats"</span> },
+    { <span class="k">"type"</span>: <span class="s">"text"</span>, <span class="k">"text"</span>: <span class="s">"Send me…"</span> },
+    { <span class="k">"type"</span>: <span class="s">"form"</span>, <span class="k">"children"</span>: [
+      { <span class="k">"type"</span>: <span class="s">"photo"</span>, <span class="k">"form-id"</span>: <span class="s">"image"</span> },
+      { <span class="k">"type"</span>: <span class="s">"text-input"</span>, <span class="k">"form-id"</span>: <span class="s">"emoji"</span> },
+      { <span class="k">"type"</span>: <span class="s">"submit-button"</span>,
+        <span class="k">"event"</span>: <span class="s">"add_sticker"</span> } ] } ]
+}</code></pre>
+          </div>
+        </div>
+        <p class="kicker"><code>publish</code> isn't allowed yet: its guard, <code>artifacts.count</code>, doesn't hold until there's a sticker.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>12 / 25</span></div>
+      <aside class="notes">Trimmed from the sticker service. The status body also carries instance_id, artifacts (here the count so far, the limit, and the largest picture size), action_menu and ui_profile. The service fills in {{ context.title }} and evaluates each item's showWhen before sending, so the app gets a screen ready to draw.</aside>
+    </section>
+
+    <!-- PROTOCOL VS WORKFLOW -->
+    <section>
+      <div class="eyebrow gold"><span class="sec">Why it suits prototyping ·</span> side by side</div>
+      <div class="slide-body">
+        <h2>A new protocol, or a new workflow?</h2>
+        <table class="compare">
+          <thead><tr><th></th><th>New protocol</th><th>New workflow</th></tr></thead>
+          <tbody>
+            <tr><th>Written down as</th><td>Message types, roles, states</td><td>A template: states, events, screens</td></tr>
+            <tr><th>The service</th><td>A handler for every message</td><td>The actions, and nothing else</td></tr>
+            <tr><th>Every app</th><td class="over">Handlers, screens, a release</td><td><b>Nothing</b>: it draws what <code>status</code> says</td></tr>
+            <tr><th>Changing the flow</th><td class="over">Both sides, in step</td><td><b>The service</b>, redeployed</td></tr>
+            <tr><th>An older app</th><td class="over">Doesn't know the new messages</td><td>Draws what it knows; <code>capabilities</code> say the rest</td></tr>
+            <tr><th>Someone else's agent</th><td>Must implement your protocol</td><td>Any workflow/1.0 Coordinator can run it</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>13 / 25</span></div>
+      <aside class="notes">"Any Coordinator can run it" assumes the Coordinator draws the same UI items, which is less settled than it sounds. See "What the spec leaves open".</aside>
+    </section>
+
+    <!-- SECTION: AN IMPLEMENTATION -->
+    <section>
+      <div class="slide-body section-slide">
+        <h1>An implementation</h1>
+        <p class="sub">How the wyvrn experiment ended up building much of itself this way.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>14 / 25</span></div>
+    </section>
+
+    <!-- WHAT GOT BUILT -->
+    <section>
+      <div class="eyebrow"><span class="sec">An implementation ·</span> what got built this way</div>
+      <div class="slide-body">
+        <h2>More than twenty flows, with one app screen between them</h2>
+        <div class="grid2">
+          <div class="card gold"><h3>Stickers</h3><p>Making a sticker pack or a custom emoji pack, and editing one: <code>new-sticker-pack</code>, <code>new-emoji-pack</code>, <code>edit-pack</code>.</p></div>
+          <div class="card teal"><h3>Community</h3><p>Roles, member roles, channel permissions, channels, automod, join gates, onboarding, webhooks, announcements, a Discord import, the web look, and answering a post's question.</p></div>
+          <div class="card"><h3>Community host</h3><p>Making a community, giving it your own domain, and moving it to a server of your own.</p></div>
+          <div class="card"><h3>Admin pages</h3><p>Settings for the sticker service, the files host and the DID host, shown only to their admins.</p></div>
+        </div>
+        <p class="kicker">One <code>WorkflowView</code> in the app draws every one of them.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>15 / 25</span></div>
+      <aside class="notes">Template ids as they appear in wyvrn-cloud/services: stickers (new-sticker-pack, new-emoji-pack, edit-pack); community (roles, member-roles, channel-permissions, channels, automod, join-gates, onboarding-setup, onboarding, webhooks, announcements, discord-import, web, signed-in-sites, answer-question); community-host (community-create, own-domain, admin-move-out, admin-communities, owner-files-bucket); and admin- pages in the sticker, files and DID-host services. The app's renderer is src/components/workflow in wyvrn-cloud/chat.</aside>
+    </section>
+
+    <!-- ADMIN PAGES -->
+    <section>
+      <div class="eyebrow"><span class="sec">An implementation ·</span> admin pages</div>
+      <div class="slide-body">
+        <h2>A service writes no state machine, only pages</h2>
+        <div class="grid2" style="align-items:center">
+          <pre class="codeblock"><code><span class="k">pub trait</span> <span class="ty">Pages</span> {
+  <span class="k">fn</span> pages(&amp;self) -&gt; <span class="ty">Vec</span>&lt;<span class="ty">Page</span>&gt;;
+
+  <span class="g">// The Workflow UI 1.0 items `page` shows now.</span>
+  <span class="k">fn</span> view(&amp;self, page, admin, now)
+    -&gt; <span class="ty">Result</span>&lt;<span class="ty">Vec</span>&lt;<span class="ty">Value</span>&gt;&gt;;
+
+  <span class="g">// Does `event`, with what the form held.</span>
+  <span class="k">fn</span> act(&amp;self, page, event, input, admin, now)
+    -&gt; <span class="ty">Result</span>&lt;<span class="ty">Option</span>&lt;<span class="ty">String</span>&gt;, <span class="ty">String</span>&gt;;
+}</code></pre>
+          <ul class="bullets">
+            <li>A page is one screen that stays put: a state <code>view</code> that each event leaves and comes back to, and <code>done</code> to close it.</li>
+            <li>The template is built from the list of events.</li>
+            <li>What was last done is shown at the top, as a note or an error.</li>
+            <li><code>discover</code> lists <code>admin-</code> pages only to admins, and every message is checked again when it arrives.</li>
+          </ul>
+        </div>
+        <p class="kicker">A new admin setting is a <code>view</code> and an <code>act</code>: no protocol, no app change.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>16 / 25</span></div>
+      <aside class="notes">From crates/wyvrn-service/src/admin.rs (signatures trimmed). An admin taken off the list partway through is out at once, because the check happens on every message, not only on start. Admin-page instances are kept in memory: one open when the service restarts is gone, and the app opens it again. The same crate also offers pages "open to all", which is how the community host's community-create works.</aside>
+    </section>
+
+    <!-- STICKERS WALKTHROUGH -->
+    <section>
+      <div class="eyebrow"><span class="sec">An implementation ·</span> a richer one</div>
+      <h2 style="margin-bottom:.3rem">Stickers: a bot conversation, as five states</h2>
+      <div class="numrow vertical" style="flex:1;justify-content:center">
+        <div class="step"><h3><code>title</code></h3><p>Name the pack. <code>set_title</code> moves on.</p></div>
+        <div class="step"><h3><code>stickers</code></h3><p>Add one at a time with its emoji, or remove one. Both events come back to this same state. <code>publish</code> is guarded by <code>artifacts.count</code>.</p></div>
+        <div class="step"><h3><code>icon</code></h3><p>Choose which sticker stands for the pack, or <code>skip_icon</code>.</p></div>
+        <div class="step"><h3><code>name</code></h3><p>Choose the short name for its link. <code>set_name</code> runs the local action <code>publish@1</code>.</p></div>
+        <div class="step"><h3><code>published</code></h3><p>Final. The service sends <code>complete</code>.</p></div>
+      </div>
+      <p class="kicker">The pictures go up as form input. The app opens this workflow from its sticker settings, but none of these steps are written in the app.</p>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>17 / 25</span></div>
+      <aside class="notes">The template follows the conversation a chat platform's sticker bot has: name the pack, send stickers one at a time each with its emoji, publish, choose an icon or skip, choose the short name. Moving that from a bot conversation to a workflow kept the familiar steps, but turned each one into a proper form. Local actions are named under https://wyvrn.app/stickers/1.0/actions/.</aside>
+    </section>
+
+    <!-- GROWING THE VOCABULARY -->
+    <section>
+      <div class="eyebrow gold"><span class="sec">An implementation ·</span> growing the vocabulary</div>
+      <div class="slide-body">
+        <h2>The one time the app changes: a new kind of widget</h2>
+        <div class="grid2">
+          <div class="card"><h3>What the app draws</h3><p><code>title</code> <code>text</code> <code>information</code> <code>warning</code> <code>error</code> <code>image</code> <code>divider</code> <code>spacer</code> <code>badge</code> <code>row</code> <code>section</code> <code>card</code> <code>tile</code> <code>list</code> <code>form</code> <code>text-input</code> <code>text-area</code> <code>check-box</code> <code>photo</code> <code>submit-button</code> <code>web-link</code></p></div>
+          <div class="card teal"><h3>What it says it can draw beyond that</h3><p>Sent as <code>capabilities</code> with <code>start</code> and <code>status</code>:</p><pre class="codeblock" style="margin-top:.4rem"><code>[<span class="s">"ui:sortable-list"</span>, <span class="s">"ui:tabs"</span>,
+ <span class="s">"ui:list-detail"</span>, <span class="s">"ui:save-bar"</span>]</code></pre></div>
+        </div>
+        <p class="kicker">Hints degrade: a <code>text-input</code> with <code>"format": "emoji"</code> gets a picker in an app that has one, and is still a text box in one that doesn't.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>18 / 25</span></div>
+      <aside class="notes">capabilities is a field of status in the spec (with examples "ui:video", "ui:table"); the app also sends it on start so the first screen can use it. Other format hints the app knows: "member" and "member-or-role" for a community member picker. A widget is added to the app only when several flows need it, which keeps app releases rare.</aside>
+    </section>
+
+    <!-- HANDING OFF -->
+    <section>
+      <div class="eyebrow"><span class="sec">An implementation ·</span> beyond forms</div>
+      <div class="slide-body">
+        <h2>A workflow can hand off to a real protocol</h2>
+        <div class="grid2">
+          <div class="card teal"><h3>To issue-credential</h3><p>Linking an account: the person signs in from a workflow they started. The verification service then offers a credential over <code>issue-credential/3.0</code>, with the workflow as the offer's <code>pthid</code>, so the device that started it knows the offer is its own.</p></div>
+          <div class="card gold"><h3>Across to DIDComm v1</h3><p>When a v1 service (an ACA-Py workflow plugin) sends <code>start</code>, the app keeps its own copy of the instance, as the Credo workflow module does. It fetches the template, draws its <code>receiver</code> hints, and sends <code>advance</code>.</p></div>
+        </div>
+        <p class="kicker">The prototype can stay a workflow for the human steps, and use a proper protocol for the part that has to be one.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>19 / 25</span></div>
+      <aside class="notes">The v1 behaviour is from the app's own notes (src/services/workflow/heldWorkflow.ts): both sides run the instance, and the service sends advance too when it moves on, carrying its artifacts and context. So the app speaks workflow/1.0 two ways: as a pure renderer for its own v2 services, and as a second state machine for v1 services. The spec allows both; it doesn't say which a Coordinator should expect.</aside>
+    </section>
+
+    <!-- SECTION: WHAT THE SPEC LEAVES OPEN -->
+    <section>
+      <div class="slide-body section-slide">
+        <h1>What the spec leaves open</h1>
+        <p class="sub">What we had to decide for ourselves, and what a prototype should be careful of.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>20 / 25</span></div>
+    </section>
+
+    <!-- GAPS -->
+    <section>
+      <div class="eyebrow danger"><span class="sec">What the spec leaves open ·</span> gaps</div>
+      <div class="slide-body">
+        <h2>Where implementations had to decide for themselves</h2>
+        <table class="compare">
+          <thead><tr><th></th><th>The spec says</th><th>So in practice</th></tr></thead>
+          <tbody>
+            <tr><th>The UI</th><td>Workflow UI 1.0 is "built-in and required"</td><td class="over">It isn't written down in the registry. Item types come from implementations.</td></tr>
+            <tr><th>Template shape</th><td><code>id</code>; states and transitions as maps keyed by name</td><td class="over">v1 implementations send <code>template_id</code> and arrays, each transition fired <code>on</code> an event. The app reads both.</td></tr>
+            <tr><th>Expressions</th><td>Guards MUST be deterministic and side-effect-free</td><td>No language is named. Implementations use JMESPath, with <code>{{ … }}</code> in hints.</td></tr>
+            <tr><th>Replies</th><td>What answers <code>start</code> and <code>advance</code> isn't said</td><td>wyvrn answers each with <code>status</code>, or <code>complete</code>.</td></tr>
+            <tr><th>Who renders</th><td><code>status</code> carries <code>ui</code></td><td>wyvrn's services resolve hints before sending. v1 wallets evaluate them locally.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>21 / 25</span></div>
+      <aside class="notes">Template shape: the spec's examples and the wyvrn services use { id, states: { name: {final} }, transitions: { event: {from, to, guard, action} } }. The app's v1 path (heldWorkflow.ts) reads { template_id, states: [{name, type: start|final}], transitions: [{from, to, on}] } to match the ACA-Py plugin and Credo module. Expressions: the app carries a read-only subset of JMESPath (src/services/workflow/jmespath.ts) for v1 templates; a failing guard is false and a failing value is nothing. None of these stop a prototype, but they do stop two implementations interoperating without someone reading the other's code.</aside>
+    </section>
+
+    <!-- UNTRUSTED INPUT -->
+    <section>
+      <div class="eyebrow"><span class="sec">What the spec leaves open ·</span> careful</div>
+      <div class="slide-body">
+        <h2>A template is someone else's input</h2>
+        <div class="grid3">
+          <div class="card"><h3>Bound it</h3><p>The app takes a template up to 512 KiB, and up to 256 KiB of a service's artifacts and context per <code>advance</code>. It drops <code>__proto__</code>-style keys.</p></div>
+          <div class="card"><h3>Read only</h3><p>Expressions can only look. Nothing in a guard or a hint can do anything, and one that fails is false, not an error.</p></div>
+          <div class="card"><h3>Owned</h3><p>An instance belongs to the DID that started it. Nobody else can see or advance it, and admin pages check who's asking on every message.</p></div>
+        </div>
+        <p class="kicker">A service that can draw any form can also draw a convincing fake one. The app should make clear which service it's showing.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>22 / 25</span></div>
+      <aside class="notes">The spec's own security section covers authcrypt, idempotency against replay, thid continuity, and the vault rules. The bounds and owner binding here are the wyvrn experiment's choices. The phishing point is a judgement, not something either the spec or the code addresses directly.</aside>
+    </section>
+
+    <!-- WHEN TO GRADUATE -->
+    <section>
+      <div class="eyebrow gold"><span class="sec">What the spec leaves open ·</span> our take</div>
+      <div class="slide-body">
+        <h2>When a workflow should become a protocol</h2>
+        <div class="grid2">
+          <div class="card teal"><h3>Keep it a workflow when</h3><p>A person drives it, one step at a time, against one service. Forms, settings, set-up, a question and its answer. The result only needs to make sense to that service.</p></div>
+          <div class="card danger"><h3>Graduate it when</h3><p>Messages arrive unprompted. More than two parties have to agree. It runs in the background or offline. Or another agent has to understand the result without the service's screens.</p></div>
+        </div>
+        <p class="kicker">By then the template is a good first draft of the protocol: the states, the events, and the errors people actually hit.</p>
+      </div>
+      <div class="slide-foot"><span>prototyping with workflow</span><span>23 / 25</span></div>
+      <aside class="notes">This is a judgement from building on it, not something the spec says. Chat messages, group convergence, pickup, and multi-device sync in the wyvrn experiment are protocols, not workflows, for exactly these reasons. The spec lists multi-party workflows and sub-workflows under Future Considerations.</aside>
+    </section>
+
+    <!-- QUESTIONS -->
+    <section>
+      <div class="eyebrow">for the group</div>
+      <div class="slide-body closing">
+        <h1 style="font-size:2.6rem">Open questions</h1>
+        <ul style="margin-top:.6rem">
+          <li class="q">Should Workflow UI 1.0 be written down as its own spec, with item types and named capabilities?</li>
+          <li class="q">Which template shape should win: maps keyed by name, or arrays?</li>
+          <li class="q">Should workflow/1.0 name its expression language, and is JMESPath the right one?</li>
+          <li class="q">Is "a workflow first, a protocol once it settles" worth recommending to protocol authors?</li>
+        </ul>
+      </div>
+      <div class="slide-foot"><span>thank you</span><span>24 / 25</span></div>
+    </section>
+
+    <!-- REFERENCES -->
+    <section>
+      <div class="eyebrow">references</div>
+      <h2 style="margin-bottom:.4rem">Sources</h2>
+      <ul class="refs">
+        <li><a href="https://didcomm.org/workflow/1.0/">workflow/1.0</a> <span class="st">Demonstrated</span> · <a href="https://didcomm.org/vaults/1.0/">vaults/1.0</a></li>
+        <li><a href="https://didcomm.org/issue-credential/3.0/">issue-credential/3.0</a> · <a href="https://didcomm.org/discover-features/2.0/">discover-features/2.0</a> · <a href="https://didcomm.org/report-problem/2.0/">report-problem/2.0</a></li>
+        <li><a href="https://jmespath.org/specification.html">JMESPath specification</a></li>
+        <li><a href="https://github.com/wyvrn-cloud/chat/tree/master/src/services/workflow">wyvrn-chat — services/workflow</a> · <a href="https://github.com/wyvrn-cloud/chat/tree/master/src/components/workflow">components/workflow</a> <span class="st">an experiment</span></li>
+        <li><a href="https://github.com/wyvrn-cloud/services/blob/master/crates/wyvrn-service/src/admin.rs">wyvrn-service — admin pages</a> · <a href="https://github.com/wyvrn-cloud/services/tree/master/services/stickers">stickers</a> · <a href="https://github.com/wyvrn-cloud/services/tree/master/services/community">community</a> · <a href="https://github.com/wyvrn-cloud/services/tree/master/services/community-host">community-host</a> <span class="st">an experiment</span></li>
+      </ul>
+      <div class="slide-foot"><span>prototyping with workflow · checked December 2026</span><span>25 / 25</span></div>
+    </section>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@6.0.2/dist/plugin/notes.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    center: false,
+    controls: true,
+    progress: true,
+    transition: 'slide',
+    // No fixed canvas: slides fill the viewport and ../assets/deck.css
+    // sizes everything off it.
+    disableLayout: true,
+    plugins: [RevealNotes],
+  });
+</script>

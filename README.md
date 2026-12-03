@@ -30,6 +30,7 @@ experiment, not the subject.
 | 12 | [DIDComm and Post-Quantum Crypto](post-quantum-didcomm/) | Draft | Cross-cutting; touches everything above. Compares with `pq-bridge/1.0`. |
 | 13 | [How Much Should a Push Know?](push-notifications/) | Draft | Direct follow-on to 5's own closing open question; `push-notifications-fcm/1.0` (RFC 0734) and a proposed encrypted `push` message for the routing protocol. |
 | 14 | [Public Addresses with did:web/vh](public-addresses/) | Draft | Hosted `did:webvh`: a short, stable public address for an agent that can't host a file, and `did-hosting/1.0` for reserving and publishing one. Builds on 1. |
+| 15 | [Prototyping with workflow/1.0](workflow-prototyping/) | Draft | Using `workflow/1.0` to try a DIDComm feature with only the service changing: a generic Coordinator app, templates as the prototype, and what the spec leaves open. |
 
 Draft decks arrive as their own pull requests, and their links above work
 once each one is merged.
