@@ -18,7 +18,7 @@
           <span class="eyebrow">didcomm user group</span>
         </div>
         <h1>Prototyping with<br>workflow/1.0</h1>
-        <p class="sub">How the workflow protocol can be used to try a DIDComm feature out, with only the service changing and the app drawing whatever it's told.</p>
+        <p class="sub">How the workflow protocol lets you find out what a new DIDComm feature needs, before you write its protocol.</p>
         <span class="pill gold">draft</span>
       </div>
     </section>
@@ -27,39 +27,39 @@
     <section>
       <div class="slide-body section-slide">
         <h1>The problem</h1>
-        <p class="sub">Every new DIDComm feature has two sides, and one of them ships in an app store.</p>
+        <p class="sub">You don't know what a protocol needs until you've tried it.</p>
       </div>
       <div class="slide-foot"><span>prototyping with workflow</span><span>1 / 25</span></div>
     </section>
 
-    <!-- TWO SIDES -->
+    <!-- WRITTEN TOO EARLY -->
     <section>
-      <div class="eyebrow"><span class="sec">The problem ·</span> what a feature costs</div>
+      <div class="eyebrow"><span class="sec">The problem ·</span> iterating is the slow part</div>
       <div class="slide-body">
-        <h2>A new protocol is written three times before anyone tries it</h2>
+        <h2>A protocol written too early gets rewritten</h2>
         <div class="grid3">
-          <div class="card"><h3>The document</h3><p>Message types, roles, states, errors. Worth doing once the idea has settled, which is exactly what it hasn't done yet.</p></div>
-          <div class="card"><h3>The service</h3><p>A handler for every message, and the state it keeps between them.</p></div>
-          <div class="card danger"><h3>Every app</h3><p>Handlers again, plus the screens, then a release and a wait for people to update. Change your mind and you do it all again.</p></div>
+          <div class="card"><h3>You don't know yet</h3><p>A new feature's first design misses things: a step, a field, an error case. You find them by using it, not by thinking harder.</p></div>
+          <div class="card"><h3>Every round touches three places</h3><p>The spec, the service, and every app, which then needs a release. Each thing you learn means changing all three.</p></div>
+          <div class="card danger"><h3>So iteration stalls</h3><p>Each round is slow, so you try fewer ideas, and the spec fills up with guesses that are hard to take back.</p></div>
         </div>
-        <p class="kicker">The slow part of trying an idea isn't the service. It's the app.</p>
+        <p class="kicker">App releases are slow. Iterating on a spec that has to be written first is slower.</p>
       </div>
       <div class="slide-foot"><span>prototyping with workflow</span><span>2 / 25</span></div>
-      <aside class="notes">This is the cost the wyvrn experiment kept running into: features such as sticker packs, community roles, or a service's admin settings are mostly forms and steps. Writing a protocol and app screens for each would mean an app release for every change to a form.</aside>
+      <aside class="notes">Features such as sticker packs, community roles, or a service's admin settings changed shape several times while they were being built. Had each started as a protocol, every one of those changes would have been a spec change, a service change and an app change.</aside>
     </section>
 
-    <!-- WHAT A PROTOTYPE WANTS -->
+    <!-- FIND OUT FIRST -->
     <section>
-      <div class="eyebrow gold"><span class="sec">The problem ·</span> what a prototype wants</div>
+      <div class="eyebrow gold"><span class="sec">The problem ·</span> what we'd like instead</div>
       <div class="slide-body">
-        <h2>What we'd like instead</h2>
+        <h2>Find out first, then write it down</h2>
         <ul class="bullets">
-          <li><b>One side changes.</b> Reshape the flow on the service and redeploy. The app already in people's hands keeps up.</li>
+          <li><b>Experiment on one side.</b> Reshape the flow on the service and redeploy. The app already in people's hands keeps up.</li>
           <li><b>Real people, real DIDComm.</b> Encrypted, authenticated, over the same mediators and connections as everything else, not a web form beside it.</li>
-          <li><b>Cheap to throw away.</b> No message types to retire, no app screens left behind.</li>
-          <li><b>A way to graduate.</b> When an idea settles, it can become a protocol of its own.</li>
+          <li><b>Learn what the protocol needs.</b> Which steps, which fields, and which errors people actually hit.</li>
+          <li><b>Then settle on a concise spec.</b> Written once the experimenting is done, saying only what turned out to matter.</li>
         </ul>
-        <p class="kicker">workflow/1.0 turns out to give the first three almost for free.</p>
+        <p class="kicker">workflow/1.0 makes the experimenting cheap, so the spec can come last, and come out shorter.</p>
       </div>
       <div class="slide-foot"><span>prototyping with workflow</span><span>3 / 25</span></div>
     </section>
@@ -428,7 +428,7 @@
           <div class="card teal"><h3>Keep it a workflow when</h3><p>A person drives it, one step at a time, against one service. Forms, settings, set-up, a question and its answer. The result only needs to make sense to that service.</p></div>
           <div class="card danger"><h3>Graduate it when</h3><p>Messages arrive unprompted. More than two parties have to agree. It runs in the background or offline. Or another agent has to understand the result without the service's screens.</p></div>
         </div>
-        <p class="kicker">By then the template is a good first draft of the protocol: the states, the events, and the errors people actually hit.</p>
+        <p class="kicker">By then you know what the protocol needs: the states, the events, and the errors people actually hit. The spec can say just that.</p>
       </div>
       <div class="slide-foot"><span>prototyping with workflow</span><span>23 / 25</span></div>
       <aside class="notes">This is a judgement from building on it, not something the spec says. Chat messages, group convergence, pickup, and multi-device sync in the wyvrn experiment are protocols, not workflows, for exactly these reasons. The spec lists multi-party workflows and sub-workflows under Future Considerations.</aside>
